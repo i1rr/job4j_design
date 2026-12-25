@@ -1,8 +1,3 @@
-    #codecov.io - токен, после добавления репозитория
-    env:
-      global:
-        - CODECOV_TOKEN="cd53be2a-af52-4f30-8dca-2a4b90852473"
-
     # используем язык java. Travis CI поддерживает другие языки тоже.
     language: java
     jdk:
@@ -11,10 +6,19 @@
     # используем режим обычного пользователя для сборки проекта.
     sudo: false
 
-    # после выполнения сборки запустить скрипт, который будет собирать статистику по JaCoCo
-    # Здесь используется сторонний сервис https://codecov.io/
     after_success:
-      - bash <(curl -s https://codecov.io/bash)
+      - |
+        if [ -n "${CODECOV_TOKEN:+set}" ] && [ "$TRAVIS_PULL_REQUEST" = "false" ]; then
+          uploader=$(mktemp) || exit 1
+          curl -fsSL https://cli.codecov.io/v11.4.0/linux/codecov -o "$uploader" &&
+            printf '%s  %s\n' 'd52b21992a19872bc3fb3f2561eb90957a79fe33580e8467b53a48838e5c87e1' "$uploader" |
+            sha256sum --check --status &&
+            chmod 700 "$uploader" &&
+            "$uploader" upload-process
+          result=$?
+          rm -f "$uploader"
+          test "$result" -eq 0
+        fi
 
     # Отправлять уведомление на почтуyouremail@smtp.ru(Изменить на свою) если сборка упала
     notifications:
